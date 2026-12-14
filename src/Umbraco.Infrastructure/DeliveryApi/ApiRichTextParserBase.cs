@@ -14,6 +14,7 @@ internal abstract partial class ApiRichTextParserBase
     private readonly IApiMediaUrlProvider _apiMediaUrlProvider;
 
     protected const string BlockContentKeyAttribute = "data-content-key";
+    protected const string BlockLayoutKeyAttribute = "data-key";
 
     protected ApiRichTextParserBase(IApiContentRouteBuilder apiContentRouteBuilder, IApiMediaUrlProvider apiMediaUrlProvider)
     {
@@ -43,7 +44,7 @@ internal abstract partial class ApiRichTextParserBase
             return ReplaceStatus.NoMatch;
         }
 
-        if (Guid.TryParse(match.Groups["guid"].Value, out Guid guid) is false)
+        if (Guid.TryParse(match.Groups["guid"].ValueSpan, out Guid guid) is false)
         {
             return ReplaceStatus.NoMatch;
         }

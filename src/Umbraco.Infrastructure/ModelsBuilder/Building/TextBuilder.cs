@@ -48,9 +48,7 @@ public class TextBuilder : Builder
     /// <remarks>
     /// Internal for unit tests only.
     /// </remarks>
-    // TODO (V19): Remove obsoletion and make internal (so still available for unit tests). Also remove pragma warning disable CS0618 in BuilderTests.
-    [Obsolete("This constructor is not expected to be called from external libraries. Scheduled to be made internal in Umbraco 19.")]
-    public TextBuilder()
+    internal TextBuilder()
     {
     }
 
@@ -75,7 +73,7 @@ public class TextBuilder : Builder
             sb.AppendFormat("using {0};\n", t);
         }
 
-        sb.Append("\n");
+        sb.Append('\n');
         sb.AppendFormat("namespace {0}\n", GetModelsNamespace());
         sb.Append("{\n");
 
@@ -125,9 +123,7 @@ public class TextBuilder : Builder
     /// </summary>
     /// <param name="sb">The <see cref="StringBuilder"/> instance to which the type representation will be appended.</param>
     /// <param name="type">The <see cref="Type"/> to represent as a string, including its generic arguments if applicable.</param>
-    // TODO (V19): Remove obsoletion and make internal (so still available for unit tests). Also remove pragma warning disable CS0618 in BuilderTests.
-    [Obsolete("This method is not expected to be called from external libraries. Scheduled to be made internal in Umbraco 19.")]
-    public void WriteClrType(StringBuilder sb, Type type)
+    internal void WriteClrType(StringBuilder sb, Type type)
     {
         var s = type.ToString();
 
@@ -135,7 +131,7 @@ public class TextBuilder : Builder
         {
             var p = s.IndexOf('`');
             WriteNonGenericClrType(sb, s[..p]);
-            sb.Append("<");
+            sb.Append('<');
             Type[] args = type.GetGenericArguments();
             for (var i = 0; i < args.Length; i++)
             {
@@ -242,7 +238,7 @@ public class TextBuilder : Builder
             {
                 if (more)
                 {
-                    sb.Append("\n");
+                    sb.Append('\n');
                 }
 
                 more = true;
@@ -369,7 +365,7 @@ public class TextBuilder : Builder
 
     private void WriteMixinProperty(StringBuilder sb, PropertyModel property, string mixinClrName)
     {
-        sb.Append("\n");
+        sb.Append('\n');
 
         // Adds xml summary to each property containing
         // property name and property description
@@ -421,7 +417,7 @@ public class TextBuilder : Builder
     {
         var mixinStatic = mixinClrName != null;
 
-        sb.Append("\n");
+        sb.Append('\n');
 
         if (property.Errors != null)
         {
@@ -444,12 +440,12 @@ public class TextBuilder : Builder
                 {
                     sb.Append("\t\t * ");
                     sb.Append(s);
-                    sb.Append("\n");
+                    sb.Append('\n');
                 }
             }
 
             sb.Append("\t\t *\n");
-            sb.Append("\n");
+            sb.Append('\n');
         }
 
         // Adds xml summary to each property containing
@@ -507,9 +503,9 @@ public class TextBuilder : Builder
                 property.ClrName);
             if (property.ModelClrType != typeof(object))
             {
-                sb.Append("<");
+                sb.Append('<');
                 WriteClrType(sb, property.ClrTypeName);
-                sb.Append(">");
+                sb.Append('>');
             }
 
             sb.AppendFormat(
@@ -519,7 +515,7 @@ public class TextBuilder : Builder
 
         if (property.Errors != null)
         {
-            sb.Append("\n");
+            sb.Append('\n');
             sb.Append("\t\t *\n");
             sb.Append("\t\t */\n");
         }
@@ -532,7 +528,7 @@ public class TextBuilder : Builder
         var mixinStaticGetterName = MixinStaticGetterName(property.ClrName);
 
         // if (type.StaticMixinMethods.Contains(mixinStaticGetterName)) return;
-        sb.Append("\n");
+        sb.Append('\n');
 
         if (!string.IsNullOrWhiteSpace(property.Name))
         {
@@ -553,9 +549,9 @@ public class TextBuilder : Builder
             mixinClrName);
         if (property.ModelClrType != typeof(object))
         {
-            sb.Append("<");
+            sb.Append('<');
             WriteClrType(sb, property.ClrTypeName);
-            sb.Append(">");
+            sb.Append('>');
         }
 
         sb.AppendFormat(
@@ -586,12 +582,12 @@ public class TextBuilder : Builder
                 {
                     sb.Append("\t\t * ");
                     sb.Append(s);
-                    sb.Append("\n");
+                    sb.Append('\n');
                 }
             }
 
             sb.Append("\t\t *\n");
-            sb.Append("\n");
+            sb.Append('\n');
         }
 
         if (!string.IsNullOrWhiteSpace(property.Name))
@@ -613,7 +609,7 @@ public class TextBuilder : Builder
 
         if (property.Errors != null)
         {
-            sb.Append("\n");
+            sb.Append('\n');
             sb.Append("\t\t *\n");
             sb.Append("\t\t */\n");
         }
@@ -631,7 +627,7 @@ public class TextBuilder : Builder
         if (p >= 0)
         {
             WriteNonGenericClrType(sb, type[..p]);
-            sb.Append("<");
+            sb.Append('<');
 
             var argsString = type[(p + 1)..^1]; // Extract content between '<' and the final '>'
             IReadOnlyList<string> args = SplitGenericArguments(argsString);
@@ -646,7 +642,7 @@ public class TextBuilder : Builder
                 WriteClrType(sb, args[i]);
             }
 
-            sb.Append(">");
+            sb.Append('>');
         }
         else
         {
@@ -720,7 +716,7 @@ public class TextBuilder : Builder
     private void WriteNonGenericClrType(StringBuilder sb, string s)
     {
         // map model types
-        s = Regex.Replace(s, @"\{(.*)\}\[\*\]", m => ModelsMap[m.Groups[1].Value + "[]"]);
+        s = Regex.Replace(s, @"\{(.*)\}\[\*\]", m => ModelsMap[$"{m.Groups[1].ValueSpan}[]"]);
 
         // takes care eg of "System.Int32" vs. "int"
         if (_typesMap.TryGetValue(s, out var typeName))

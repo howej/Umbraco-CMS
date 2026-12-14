@@ -11,9 +11,12 @@ import type { UmbLanguageDetailModel } from '@umbraco-cms/backoffice/language';
 @customElement('umb-test-workspace-host')
 class UmbTestWorkspaceHostElement extends UmbControllerHostElementMixin(HTMLElement) {
 	#propertyTypesState = new UmbObjectState<Array<UmbPropertyTypeModel> | undefined>(undefined);
+	#ownerContentTypeState = new UmbObjectState<{ variesByCulture?: boolean } | undefined>(undefined);
 
 	structure = {
 		contentTypeProperties: this.#propertyTypesState.asObservable(),
+		ownerContentTypeObservablePart: <R>(fn: (contentType: { variesByCulture?: boolean } | undefined) => R) =>
+			this.#ownerContentTypeState.asObservablePart(fn),
 	};
 
 	#data: UmbContentDetailModel<UmbEntityVariantModel> | undefined;
@@ -30,9 +33,9 @@ class UmbTestWorkspaceHostElement extends UmbControllerHostElementMixin(HTMLElem
 		this.#data = data;
 	}
 
-	getLanguages(): Array<UmbLanguageDetailModel> {
-		return this.#languages;
-	}
+	variantOptionsManager = {
+		getLanguages: (): Array<UmbLanguageDetailModel> => this.#languages,
+	};
 
 	setPropertyTypes(propertyTypes: Array<UmbPropertyTypeModel>): void {
 		this.#propertyTypesState.setValue(propertyTypes);

@@ -301,6 +301,8 @@ export default {
 		isSensitiveValue:
 			'Ova vrijednost je skrivena. Ako vam je potreban pristup da vidite ovu vrijednost, obratite se\n       administratoru web stranice.\n    ',
 		isSensitiveValue_short: 'Ova vrijednost je skrivena.',
+		isSensitiveValueNotice:
+			'Ako vam je potreban pristup da vidite skrivene vrijednosti, obratite se administratoru web stranice.',
 		languagesToPublish: 'Koje jezike želite objaviti?',
 		languagesToSendForApproval: 'Koje jezike želite poslati na odobrenje?',
 		languagesToSchedule: 'Koje jezike želite zakazano objaviti?',
@@ -320,6 +322,8 @@ export default {
 		createFromClipboard: 'Zalijepi iz međuspremnika',
 		nodeIsInTrash: 'Ova stavka je u košu za smeće',
 		saveModalTitle: 'Spremi',
+		saveAndPublishDescendantsModalTitle: 'Spremi i objavi sa potomcima',
+		saveAndScheduleModalTitle: 'Spremi i zakaži objavu',
 	},
 	blueprints: {
 		createBlueprintFrom: 'Kreirajte novi predložak sadržaja iz <em>%0%</em>',
@@ -333,6 +337,8 @@ export default {
 	},
 	media: {
 		clickToUpload: 'Kliknite za prijenos',
+		browseFilesAction: 'Pregledaj datoteke',
+		dropFilesOr: 'Povucite i ispustite medije ovdje<br />ili',
 		orClickHereToUpload: 'ili kliknite ovdje kako bi odaberali datoteke',
 		disallowedFileType: 'Nije moguće učitati ovu datoteku, jer nema odobrenu vrstu datoteke',
 		disallowedMediaType: "Nije moguće učitati ovu datoteku, format medija sa nastavkom '%0%' nije dozvoljen",
@@ -573,34 +579,6 @@ export default {
 		changeKeyError: "Stavka '%0%' već postoji.",
 		overviewTitle: 'Pregled riječnika',
 	},
-	examineManagement: {
-		configuredSearchers: 'Konfigurirani pretraživači',
-		configuredSearchersDescription:
-			'Prikazuje svojstva i alate za bilo koji konfigurirani pretraživač (npr. kao multi-indeksni pretraživač)',
-		fieldValues: 'Vrijednosti polja',
-		healthStatus: 'Status zdravlja',
-		healthStatusDescription: 'Status zdravlja indeksa i da li se može pročitati',
-		indexers: 'Indeksi',
-		indexInfo: 'Indeks info',
-		contentInIndex: 'Sadržaj u indeksu',
-		indexInfoDescription: 'Navodi svojstva indeksa',
-		manageIndexes: 'Upravljanje Examine-ovim indeksima',
-		manageIndexesDescription:
-			'Omogućava vam pregled detalja svakog indeksa i pruža neke alate za upravljanje indeksima',
-		rebuildIndex: 'Obnovi indeks',
-		rebuildIndexWarning:
-			'\n      Ovo će uzrokovati obnavljanje indexa.<br />\n      Ovisno o količini sadržaja vaše web stranice, ovo bi moglo potrajati.<br />\n      Nije preporučljivo obnavljati index-e tijekom velike posjećenosti vaše web stranice ili u vrijeme kada urednik uređuje sadržaj stranice.\n     ',
-		searchers: 'Pretraživači',
-		searchDescription: 'Pretražite indeks i pogledajte rezultate',
-		tools: 'Alati',
-		toolsDescription: 'Alati za upravljanje indeksima',
-		fields: 'polja',
-		indexCannotRead: 'Indeks se ne može pročitati i morat će se ponovo obnoviti',
-		processIsTakingLonger:
-			'Proces traje duže od očekivanog, provjerite Umbraco log zapis da vidite\n       da li je bilo grešaka tijekom ove operacije\n    ',
-		indexCannotRebuild: 'Ovaj indeks se ne može ponovo obnoviti jer mu nije dodijeljen',
-		iIndexPopulator: 'IIndexPopulator',
-	},
 	placeholders: {
 		username: 'Upišite svoje korisničko ime',
 		password: 'Upišite svoju lozinku',
@@ -770,6 +748,8 @@ export default {
 		next: 'Sljedeći',
 		no: 'Ne',
 		nodeName: 'Ime čvora',
+		noResults: 'Nema rezultata',
+		noResultsFor: (query: string) => `Nema rezultata za "${query}".`,
 		of: 'od',
 		off: 'Isključeno',
 		ok: 'OK',
@@ -1127,6 +1107,8 @@ export default {
 		publishAll: 'Objavi %0% i sve njegove podstranice',
 		publishHelp:
 			'Pritisni <em>Objavi</em> za objavu <strong>%0%</strong> i na taj način svoj sadržaj učiniti javno dostupnim.<br/><br />\n      Ovu stranicu i sve njene podstranice možete objaviti odabirom <em>Uključi neobjavljene podstranice</em>.\n      ',
+		publishedNotificationTitle: 'Objavljeno',
+		publishedNotificationDescription: '%0% je sada javno dostupno',
 	},
 	colorpicker: {
 		noColors: 'Niste konfigurirali nijednu odobrenu boju',
@@ -1265,6 +1247,17 @@ export default {
 		sortHelp:
 			'Povucite različite stavke gore ili dolje ispod da postavite kako bi trebale biti raspoređene. Ili kliknite na\n       zaglavlja kolona za sortiranje cijele kolekcije stavki\n    ',
 		sortPleaseWait: 'Pričekajte. Stavke se sortiraju, ovo može potrajati.',
+		sortByFieldHeadline: 'Sortiraj po polju',
+		sortByFieldSentence: 'Sortiraj sve podređene stavke po',
+		sortByFieldDirectionLabel: 'Smjer',
+		sortByFieldAscending: 'Uzlazno',
+		sortByFieldDescending: 'Silazno',
+		sortByFieldNameOption: 'Naziv',
+		sortByFieldCreateDateOption: 'Kreirano',
+		sortByFieldUpdateDateOption: 'Zadnja izmjena',
+		sortIndividuallyHeadline: 'Sortiraj pojedinačno',
+		sortByFieldCultureSentence: 'na jeziku',
+		sortByFieldCultureLabel: 'Jezik',
 	},
 	speechBubbles: {
 		validationFailedHeader: 'Validacija',
@@ -1292,6 +1285,7 @@ export default {
 		dictionaryItemSaved: 'Stavka riječnika je spremljena',
 		editContentPublishedFailedByParent: 'Objavljivanje nije uspjelo jer nadređena stranica nije objavljena',
 		editContentPublishedHeader: 'Sadržaj objavljen',
+		editElementPublishedHeader: 'Element objavljen',
 		editContentPublishedText: 'i vidljivo na web stranici',
 		editBlueprintSavedHeader: 'Predložak sadržaja je spremljen',
 		editBlueprintSavedText: 'Promjene su uspješno spremljene',
@@ -1556,8 +1550,10 @@ export default {
 		tabHasNoSortOrder: 'kartica nema redoslijed sortiranja',
 		compositionUsageHeading: 'Gdje se koristi ovaj sastav?',
 		compositionUsageSpecification: 'Ovaj sastav se trenutno koristi u sastavu sljedećih\n      vrsta sadržaja:\n    ',
-		compositionUsageSpecificationMediaType: 'Ovaj sastav se trenutno koristi u sastavu sljedećih\n      vrsta medija:\n    ',
-		compositionUsageSpecificationMemberType: 'Ovaj sastav se trenutno koristi u sastavu sljedećih\n      vrsta člana:\n    ',
+		compositionUsageSpecificationMediaType:
+			'Ovaj sastav se trenutno koristi u sastavu sljedećih\n      vrsta medija:\n    ',
+		compositionUsageSpecificationMemberType:
+			'Ovaj sastav se trenutno koristi u sastavu sljedećih\n      vrsta člana:\n    ',
 		variantsHeading: 'Dozvoli varijacije',
 		cultureVariantHeading: 'Dozvolite varirati u zavisnosti od kulture',
 		segmentVariantHeading: 'Dozvoli segmentaciju',
@@ -1732,6 +1728,10 @@ export default {
 		thirdPartyGroup: 'Treća strana',
 		webhooks: 'Webhooks',
 	},
+	picker: {
+		browseTab: 'Pregledaj',
+		searchTab: 'Pretraži',
+	},
 	update: {
 		updateAvailable: 'Postoji nova verzija',
 		updateDownloadText: '%0% je spremno, kliknite ovdje za preuzimanje',
@@ -1853,6 +1853,7 @@ export default {
 		stateApproved: 'Odobren',
 		stateInvited: 'Pozvan',
 		stateInactive: 'Neaktivan',
+		type: 'Vrsta',
 		sortNameAscending: 'Naziv (A-Z)',
 		sortNameDescending: 'Naziv (Z-A)',
 		sortCreateDateAscending: 'Najstarije',
@@ -2015,7 +2016,6 @@ export default {
 		contentRedirectManager: 'Preusmjeravanje URL-ova',
 		mediaFolderBrowser: 'Sadržaj',
 		settingsWelcome: 'Dobrodošli',
-		settingsExamine: 'Examine menadžment',
 		settingsPublishedStatus: 'Status stranice',
 		settingsModelsBuilder: 'Generator modela',
 		settingsHealthCheck: 'Provjera zdravlja',
@@ -2111,10 +2111,10 @@ export default {
 		searchThisMessageWithGoogle: 'Pretraži ovu poruku pomoću Google-a',
 		searchWithBing: 'Pretraži pomoću Bing-a',
 		searchThisMessageWithBing: 'Pretraži ovu poruku pomoću Bing-a',
-		searchOurUmbraco: 'Pretraži Our Umbraco',
-		searchThisMessageOnOurUmbracoForumsAndDocs: 'Pretraži ovu poruku na Our Umbraco forumu i dokumentaciji',
-		searchOurUmbracoWithGoogle: 'Pretraži Our Umbraco pomoću Google-a',
-		searchOurUmbracoForumsUsingGoogle: 'Pretraži Our Umbraco forume pomoću Google-a',
+		searchOurUmbraco: 'Pretraži Umbraco',
+		searchThisMessageOnOurUmbracoForumsAndDocs: 'Pretraži ovu poruku na Umbraco forumu i dokumentaciji',
+		searchOurUmbracoWithGoogle: 'Pretraži Umbraco pomoću Google-a',
+		searchOurUmbracoForumsUsingGoogle: 'Pretraži Umbraco forume pomoću Google-a',
 		searchUmbracoSource: 'Pretraži Umbraco Source',
 		searchWithinUmbracoSourceCodeOnGithub: 'Pretraži Umbraco source code on Github-u',
 		searchUmbracoIssues: 'Pretraži Umbraco Issues',
@@ -2340,5 +2340,10 @@ export default {
 		basicLevelDescription: 'Poslat ćemo anonimni ID web-mjesta, verziju Umbraco-a i instalirane pakete.',
 		detailedLevelDescription:
 			'\n          Poslat ćemo:\n          <ul>\n            <li>Anonimni ID web-mjesta, verziju Umbraco-a i instalirane pakete.</li>\n            <li>Broj: korijenskih čvorova, čvorova sadržaja, makroa, medija, vrsta dokumenata, predložaka, jezika, domena, korisničkih grupa, korisnika, članova, vanjskih pružatelja prijave u Backoffice-u i uređivača svojstava u upotrebi.</li>\n            <li>Informacije o sustavu: web poslužitelj, operativni sustav poslužitelja, okvir poslužitelja, jezik operativnog sustava poslužitelja i pružatelj baze podataka.</li>\n            <li>Postavke konfiguracije: način Modelsbuilder-a, postoji li prilagođena putanja Umbraco-a, ASP okolina, je li omogućen dostavni API, dopušta li javni pristup i je li u načinu rada za otklanjanje pogrešaka.</li>\n          </ul>\n          <em>Moguće je da ćemo u budućnosti promijeniti podatke koje šaljemo na Detaljnoj razini. Ako se to dogodi, bit će navedeno iznad.\n          <br>Odabirom "Detaljno" pristajete na prikupljanje trenutnih i budućih anonimiziranih informacija.</em>\n       ',
+	},
+	elements: {
+		confirmPublishDescription: 'Objavljivanjem će ovo postati javno dostupno.',
+		confirmBulkPublishDescription: 'Objavljivanjem će odabrane stavke postati javno dostupne.',
+		confirmBulkUnpublishDescription: 'Odabrane stavke više neće biti javno dostupne.',
 	},
 } as UmbLocalizationDictionary;

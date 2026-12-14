@@ -300,6 +300,8 @@ export default {
 		new: '새로',
 		next: '다음',
 		no: '아니요',
+		noResults: '결과 없음',
+		noResultsFor: (query: string) => `"${query}"에 대한 결과가 없습니다.`,
 		of: '의',
 		ok: '완료',
 		open: '열기',
@@ -521,6 +523,8 @@ export default {
 		publishAll: '%0% 와 모든 서브페이지 발행',
 		publishHelp:
 			"<strong>%0%</strong>를 발행하기위해 <em>확인</em>를 클릭하세요 and thereby making it's content publicly available.<br/><br />\n    이 페이지와 모든 서브페이지를 아래 <em>모든 자식문서 발행</em>을 체크하여 발행할 수 있습니다.\n    ",
+		publishedNotificationTitle: '발행됨',
+		publishedNotificationDescription: '%0%이(가) 이제 공개되었습니다',
 	},
 	relatedlinks: {
 		addExternal: '외부링크 추가',
@@ -574,6 +578,17 @@ export default {
 		sortHelp:
 			'다른 아이템을 마우스로 위,아래로 드래그 하여 이동하거나 열의 헤더를 클릭하여 아이템을 정렬할 수 있습니다',
 		sortPleaseWait: '잠시 기다리십시오. 아이템을 정렬 하는데 잠시 시간이 소요될 수 있습니다',
+		sortByFieldHeadline: '필드로 정렬',
+		sortByFieldSentence: '모든 하위 항목 정렬 기준:',
+		sortByFieldDirectionLabel: '방향',
+		sortByFieldAscending: '오름차순',
+		sortByFieldDescending: '내림차순',
+		sortByFieldNameOption: '이름',
+		sortByFieldCreateDateOption: '생성일',
+		sortByFieldUpdateDateOption: '마지막 편집',
+		sortIndividuallyHeadline: '개별 정렬',
+		sortByFieldCultureSentence: '언어:',
+		sortByFieldCultureLabel: '언어',
 	},
 	speechBubbles: {
 		contentPublishedFailedByEvent: '3rd party add-in 때문에 발행이 취소되었습니다.',
@@ -592,6 +607,7 @@ export default {
 		dictionaryItemSaved: '사전 항목 저장됨',
 		editContentPublishedFailedByParent: '부모페이지가 발행되지 않았기때문에 발행에 실패했습니다.',
 		editContentPublishedHeader: '컨텐츠 발행됨',
+		editElementPublishedHeader: '항목 발행됨',
 		editContentPublishedText: 'and 웹사이트에서 보기',
 		editContentSavedHeader: '컨텐츠 저장됨',
 		editContentSavedText: '변경된 내용이 적용되어 발행됨을 기억하세요',
@@ -788,5 +804,10 @@ export default {
 	logViewer: {
 		selectAllLogLevelFilters: '모두 선택',
 		deselectAllLogLevelFilters: '모두 선택 해제',
+	},
+	picker: {
+		browseTab: '찾아보기',
+		searchTab: '검색',
+		selectedCount: (count: number) => `${count}개 선택됨`,
 	},
 } as UmbLocalizationDictionary;

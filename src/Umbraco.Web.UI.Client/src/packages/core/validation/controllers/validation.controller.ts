@@ -12,6 +12,9 @@ const Regex = /@\.culture == ('[^']*'|null) *&& *@\.segment == ('[^']*'|null)/g;
 
 /**
  * Filters a validation message by a given variantId.
+ * Every culture named in the path must match the culture of the variant.
+ * The segment of the message is the first segment named in the path, or the default segment if none is named,
+ * as a nested value can hold a segment within a value that does not vary by segment.
  * @param {UmbValidationMessage} msg - The validation message to filter.
  * @param {UmbVariantId} variantId - The variantId to filter by.
  * @returns {boolean} True if the message matches the variantId, false otherwise.
@@ -23,16 +26,16 @@ function filterMsgByVariantId(msg: UmbValidationMessage, variantId: UmbVariantId
 	// if not cultures, then we like to keep it:
 	if (variantMatches.length === 0) return true;
 
-	return (
-		// Find any bad matches:
-		!variantMatches.some((match) => {
-			const culture = match[1] === 'null' ? null : match[1].substring(1, match[1].length - 1);
-			const segment = match[2] === 'null' ? null : match[2].substring(1, match[2].length - 1);
+	let segment: string | null = null;
+	for (const match of variantMatches) {
+		const culture = match[1] === 'null' ? null : match[1].substring(1, match[1].length - 1);
+		if (culture !== null && culture !== variantId.culture) return false;
+		if (segment === null && match[2] !== 'null') {
+			segment = match[2].substring(1, match[2].length - 1);
+		}
+	}
 
-			const result = (culture !== null && culture !== variantId.culture) || segment !== variantId.segment;
-			return result;
-		})
-	);
+	return segment === variantId.segment;
 }
 
 /**
@@ -80,7 +83,7 @@ export class UmbValidationController extends UmbControllerBase implements UmbVal
 
 	/**
 	 * Add a path translator to this validation context.
-	 * @param translator
+	 * @param {UmbValidationMessageTranslator} translator - The translator to add.
 	 */
 	async addTranslator(translator: UmbValidationMessageTranslator) {
 		this.messages?.addTranslator(translator);
@@ -210,7 +213,8 @@ export class UmbValidationController extends UmbControllerBase implements UmbVal
 		if (this.#parent) {
 			this.#parent.removeValidator(this);
 		}
-		// If set to 'autoReport'/#sync, the call to `clear()` will trigger the sync observation and clean up its messages from the parent validation context. [NL]
+		// Stop Sync to avoid 'autoReport'/#sync cleaning up its messages from the parent validation context. [NL]
+		this.#stopSync();
 		this.messages.clear();
 		this.#latestLocalMessages = undefined;
 		this.#latestParentMessages = undefined;
@@ -220,7 +224,12 @@ export class UmbValidationController extends UmbControllerBase implements UmbVal
 	#readyToSync() {
 		if (this.#sync && this.#parent) {
 			this.#parent.addValidator(this);
+			this.observe(this.messages.messages, this.#transferMessages, 'observeLocalMessages');
 		}
+	}
+
+	#stopSync() {
+		this.removeUmbControllerByAlias('observeLocalMessages');
 	}
 
 	/**
@@ -229,15 +238,7 @@ export class UmbValidationController extends UmbControllerBase implements UmbVal
 	autoReport() {
 		this.#sync = true;
 		this.#readyToSync();
-		this.observe(this.messages.messages, this.#transferMessages, 'observeLocalMessages');
 	}
-
-	// no need for this method at this movement. [NL]
-	/*
-	#stopSync() {
-		this.removeUmbControllerByAlias('observeLocalMessages');
-	}
-	*/
 
 	/**
 	 * Perform a one time transfer of the messages from this context to the parent context.
@@ -292,7 +293,7 @@ export class UmbValidationController extends UmbControllerBase implements UmbVal
 	/**
 	 * Get if this context is valid.
 	 * Notice this does not verify the validity.
-	 * @returns {boolean}
+	 * @returns {boolean} Whether this context is currently valid.
 	 */
 	get isValid(): boolean {
 		return this.#isValid;
@@ -302,7 +303,7 @@ export class UmbValidationController extends UmbControllerBase implements UmbVal
 	 * Add a validator to this context.
 	 * This validator will have to be valid for the context to be valid.
 	 * If the context is in validation mode, the validator will be validated immediately.
-	 * @param validator { UmbValidator } - The validator to add to this context.
+	 * @param {UmbValidator} validator - The validator to add to this context.
 	 */
 	addValidator(validator: UmbValidator): void {
 		if (this.#validators.includes(validator)) return;
@@ -318,7 +319,7 @@ export class UmbValidationController extends UmbControllerBase implements UmbVal
 
 	/**
 	 * Remove a validator from this context.
-	 * @param validator {UmbValidator} - The validator to remove from this context.
+	 * @param {UmbValidator} validator - The validator to remove from this context.
 	 */
 	removeValidator(validator: UmbValidator): void {
 		const index = this.#validators.indexOf(validator);
@@ -335,7 +336,7 @@ export class UmbValidationController extends UmbControllerBase implements UmbVal
 	/**
 	 * Validate this context, all the validators of this context will be validated.
 	 * Notice its a recursive check meaning sub validation contexts also validates their validators.
-	 * @returns succeed {Promise<boolean>} - Returns a promise that resolves to true if the validation succeeded.
+	 * @returns {Promise<void>} A promise that resolves once validation completes.
 	 */
 	async validate(): Promise<void> {
 		this.#validationMode = true;
@@ -462,6 +463,7 @@ export class UmbValidationController extends UmbControllerBase implements UmbVal
 		}
 		this.#destroyValidators();
 		this.unprovide();
+		this.#stopSync();
 		this.messages?.destroy();
 		(this.messages as unknown) = undefined;
 		if (this.#parent) {

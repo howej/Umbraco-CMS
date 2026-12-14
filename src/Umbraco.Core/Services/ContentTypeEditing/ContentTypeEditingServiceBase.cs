@@ -1,4 +1,4 @@
-using Umbraco.Cms.Core.Models;
+﻿using Umbraco.Cms.Core.Models;
 using Umbraco.Cms.Core.Models.ContentTypeEditing;
 using Umbraco.Cms.Core.Services.OperationStatus;
 using Umbraco.Cms.Core.Strings;
@@ -271,17 +271,25 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
             return operationStatus;
         }
 
-        // verify that all property/container relationships (groups/tabs) are valid
-        operationStatus = ValidateContainers(model, allContentTypeCompositions);
+        // verify that no property varies in a way the content type itself does not
+        operationStatus = ValidatePropertyVariations(model);
         if (operationStatus is not ContentTypeOperationStatus.Success)
         {
             return operationStatus;
         }
 
-        // element types cannot vary by segment
-        if (model.IsElement && model.VariesBySegment)
+        // verify that no newly introduced property/composition alias collides with a property already effective on a descendant
+        operationStatus = ValidateDescendantPropertyAliases(contentType, model, allContentTypeCompositions);
+        if (operationStatus is not ContentTypeOperationStatus.Success)
         {
-            return ContentTypeOperationStatus.InvalidSegmentVariationForElementType;
+            return operationStatus;
+        }
+
+        // verify that all property/container relationships (groups/tabs) are valid
+        operationStatus = ValidateContainers(model, allContentTypeCompositions);
+        if (operationStatus is not ContentTypeOperationStatus.Success)
+        {
+            return operationStatus;
         }
 
         return ContentTypeOperationStatus.Success;
@@ -432,33 +440,25 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
     /// <param name="model">The model to validate.</param>
     /// <param name="allContentTypeCompositions">All existing content type compositions.</param>
     /// <returns>The validation status.</returns>
-    private ContentTypeOperationStatus ValidateCompositions(TContentType? contentType, ContentTypeEditingModelBase<TPropertyTypeModel, TPropertyTypeContainer> model, IContentTypeComposition[] allContentTypeCompositions)
+    private ContentTypeOperationStatus ValidateCompositions(
+        TContentType? contentType,
+        ContentTypeEditingModelBase<TPropertyTypeModel, TPropertyTypeContainer> model,
+        IContentTypeComposition[] allContentTypeCompositions)
     {
-        // get the content type keys we want to use for compositions
         Guid[] compositionKeys = KeysForCompositionTypes(model, CompositionType.Composition);
 
-        // if the content type keys are already set as compositions, don't perform any additional validation
-        // - this covers an edge case where compositions are configured for a content type before child content types are created
-        if (contentType is not null && contentType.ContentTypeComposition
-            .Select(c => c.Key)
-            .ContainsAll(compositionKeys))
-        {
-            return ContentTypeOperationStatus.Success;
-        }
-
-        // verify that all compositions keys are allowed
-        Guid[] allowedCompositionKeys = _contentTypeService.GetAvailableCompositeContentTypes(contentType, allContentTypeCompositions, isElement: model.IsElement)
+        Guid[] allowedCompositionKeys = _contentTypeService.GetAvailableCompositeContentTypes(
+                contentType,
+                allContentTypeCompositions,
+                isElement: model.IsElement)
             .Results
             .Where(x => x.Allowed)
             .Select(x => x.Composition.Key)
             .ToArray();
 
-        if (allowedCompositionKeys.ContainsAll(compositionKeys) is false)
-        {
-            return ContentTypeOperationStatus.InvalidComposition;
-        }
-
-        return ContentTypeOperationStatus.Success;
+        return allowedCompositionKeys.ContainsAll(compositionKeys) is false
+            ? ContentTypeOperationStatus.InvalidComposition
+            : ContentTypeOperationStatus.Success;
     }
 
     /// <summary>
@@ -467,6 +467,22 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
     /// <param name="model">The model to validate.</param>
     /// <param name="allContentTypeCompositions">All existing content type compositions.</param>
     /// <returns>The validation status.</returns>
+    /// <summary>
+    ///     Validates that no property type varies in a way the content type itself does not.
+    /// </summary>
+    /// <param name="model">The model to validate.</param>
+    /// <returns>The validation status.</returns>
+    /// <remarks>
+    ///     The persistence layer rejects this combination outright, so it has to be caught here to yield an
+    ///     operation status rather than an exception.
+    /// </remarks>
+    private static ContentTypeOperationStatus ValidatePropertyVariations(ContentTypeEditingModelBase<TPropertyTypeModel, TPropertyTypeContainer> model)
+        => model.Properties.Any(property
+            => (property.VariesByCulture && model.VariesByCulture is false)
+               || (property.VariesBySegment && model.VariesBySegment is false))
+            ? ContentTypeOperationStatus.InvalidPropertyTypeVariation
+            : ContentTypeOperationStatus.Success;
+
     private static ContentTypeOperationStatus ValidateProperties(ContentTypeEditingModelBase<TPropertyTypeModel, TPropertyTypeContainer> model, IContentTypeComposition[] allContentTypeCompositions)
     {
         // grab all content types used for composition and/or inheritance
@@ -484,6 +500,31 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
         }
 
         return ContentTypeOperationStatus.Success;
+    }
+
+    /// <summary>
+    ///     Validates that no property alias on this content type's own properties collides with a property alias
+    ///     already effective on one of its descendants.
+    /// </summary>
+    /// <remarks>
+    ///     Descendants inherit this content type's properties (through tree inheritance and/or composition), so an
+    ///     alias that a descendant already defines would produce a duplicate effective alias on that descendant.
+    ///     <see cref="ValidateProperties"/> only guards the edited type's own model, so this handles the case where
+    ///     the edited type is itself inherited from or composed by others. Collisions caused by a newly selected
+    ///     composition are caught separately by <see cref="ValidateCompositions"/>.
+    /// </remarks>
+    private static ContentTypeOperationStatus ValidateDescendantPropertyAliases(
+        TContentType? contentType,
+        ContentTypeEditingModelBase<TPropertyTypeModel, TPropertyTypeContainer> model,
+        IContentTypeComposition[] allContentTypeCompositions)
+    {
+        HashSet<string> descendantPropertyAliases = contentType.GetPropertyAliasesReservedByDescendants(allContentTypeCompositions);
+
+        var collidesWithDescendants = model.Properties.Select(p => p.Alias).Any(descendantPropertyAliases.InvariantContains);
+
+        return collidesWithDescendants
+            ? ContentTypeOperationStatus.DuplicatePropertyTypeAlias
+            : ContentTypeOperationStatus.Success;
     }
 
     /// <summary>
@@ -657,7 +698,7 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
             return;
         }
 
-        var allContentTypesByKey = allContentTypeCompositions.ToDictionary(c => c.Key);
+        Dictionary<Guid, IContentTypeComposition> allContentTypesByKey = allContentTypeCompositions.ToDictionary(c => c.Key);
         contentType.AllowedContentTypes = model
             .AllowedContentTypes
             .OrderBy(contentTypeSort => contentTypeSort.SortOrder)
@@ -678,7 +719,7 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
         ContentTypeEditingModelBase<TPropertyTypeModel, TPropertyTypeContainer> model)
     {
         // build a dictionary of all data types within the model by their keys (we need it when mapping properties)
-        var dataTypesByKey = (await GetDataTypesAsync(model)).ToDictionary(d => d.Key);
+        Dictionary<Guid, IDataType> dataTypesByKey = (await GetDataTypesAsync(model)).ToDictionary(d => d.Key);
 
         // build a dictionary of parent container IDs and their names (we need it when mapping property groups)
         var parentContainerNamesById = model
@@ -695,11 +736,15 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
         // This ensures we correctly handle property types that may have been filtered out from groups.
         var existingPropertyTypes = contentType.PropertyTypes.ToList();
 
+        // Match all property models before mapping any of them: the removals below must be made by the existing aliases,
+        // before mapping changes them, and a property type matched by key must not be claimed by another model's alias.
+        Dictionary<TPropertyTypeModel, IPropertyType> existingPropertyTypesByModel = MatchExistingPropertyTypes(model.Properties, existingPropertyTypes);
+
         // To ensure correct change tracking, we must explicitly inform the content type of any
         // existing properties that have been removed.
         var removedPropertyTypeAliases = existingPropertyTypes
+            .Except(existingPropertyTypesByModel.Values)
             .Select(pt => pt.Alias)
-            .Except(model.Properties.Select(p => p.Alias))
             .ToArray();
 
         foreach (var removedPropertyTypeAlias in removedPropertyTypeAliases)
@@ -727,7 +772,7 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
                 IPropertyType[] properties = model
                     .Properties
                     .Where(property => property.ContainerKey == container.Key)
-                    .Select(property => MapProperty(contentType, property, propertyGroup, existingPropertyTypes, dataTypesByKey))
+                    .Select(property => MapProperty(property, propertyGroup, existingPropertyTypesByModel.GetValueOrDefault(property), dataTypesByKey))
                     .ToArray();
 
                 if (properties.Any() is false && parentContainerNamesById.ContainsKey(container.Key) is false)
@@ -753,7 +798,7 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
 
         // handle orphaned properties
         IEnumerable<TPropertyTypeModel> orphanedPropertyTypeModels = model.Properties.Where(x => x.ContainerKey is null).ToArray();
-        IPropertyType[] orphanedPropertyTypes = orphanedPropertyTypeModels.Select(property => MapProperty(contentType, property, null, existingPropertyTypes, dataTypesByKey)).ToArray();
+        IPropertyType[] orphanedPropertyTypes = orphanedPropertyTypeModels.Select(property => MapProperty(property, null, existingPropertyTypesByModel.GetValueOrDefault(property), dataTypesByKey)).ToArray();
         if (contentType.NoGroupPropertyTypes.SequenceEqual(orphanedPropertyTypes) is false)
         {
             contentType.NoGroupPropertyTypes = new PropertyTypeCollection(SupportsPublishing, orphanedPropertyTypes);
@@ -777,19 +822,60 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
     }
 
     /// <summary>
+    ///     Matches the property models to the existing property types they update.
+    /// </summary>
+    /// <param name="properties">The property models.</param>
+    /// <param name="existingPropertyTypes">The existing property types of the content type.</param>
+    /// <returns>The matched existing property types, keyed by property model. Unmatched property models are not included.</returns>
+    /// <remarks>
+    ///     A property model is matched by key first, so an existing property type can have its alias changed while
+    ///     retaining its identity and stored values. A property model whose key matches no existing property type is
+    ///     matched by alias, so callers that do not supply the existing keys update the property type in place rather
+    ///     than replacing it. Each existing property type is matched at most once.
+    /// </remarks>
+    private static Dictionary<TPropertyTypeModel, IPropertyType> MatchExistingPropertyTypes(
+        IEnumerable<TPropertyTypeModel> properties,
+        IEnumerable<IPropertyType> existingPropertyTypes)
+    {
+        var unmatchedPropertyTypes = existingPropertyTypes.ToList();
+        var matches = new Dictionary<TPropertyTypeModel, IPropertyType>();
+        TPropertyTypeModel[] propertyModels = properties.ToArray();
+
+        foreach (TPropertyTypeModel property in propertyModels)
+        {
+            IPropertyType? propertyType = unmatchedPropertyTypes.FirstOrDefault(pt => pt.Key == property.Key);
+            if (propertyType is not null)
+            {
+                matches[property] = propertyType;
+                unmatchedPropertyTypes.Remove(propertyType);
+            }
+        }
+
+        foreach (TPropertyTypeModel property in propertyModels.Where(p => matches.ContainsKey(p) is false))
+        {
+            IPropertyType? propertyType = unmatchedPropertyTypes.FirstOrDefault(pt => pt.Alias == property.Alias);
+            if (propertyType is not null)
+            {
+                matches[property] = propertyType;
+                unmatchedPropertyTypes.Remove(propertyType);
+            }
+        }
+
+        return matches;
+    }
+
+    /// <summary>
     ///     Maps a property model to an <see cref="IPropertyType"/>.
     /// </summary>
-    /// <param name="contentType">The content type the property belongs to.</param>
     /// <param name="property">The property model to map.</param>
     /// <param name="propertyGroup">The property group the property belongs to, or <c>null</c> for ungrouped properties.</param>
-    /// <param name="existingPropertyTypes">Existing property types for reference.</param>
+    /// <param name="existingPropertyType">The existing property type the model updates, or <c>null</c> for a new property type.</param>
     /// <param name="dataTypesByKey">Dictionary of data types keyed by their unique identifier.</param>
     /// <returns>The mapped property type.</returns>
     private IPropertyType MapProperty(
-        TContentType contentType,
         TPropertyTypeModel property,
         PropertyGroup? propertyGroup,
-        IEnumerable<IPropertyType> existingPropertyTypes,
+        IPropertyType? existingPropertyType,
         IDictionary<Guid, IDataType> dataTypesByKey)
     {
         // get the selected data type
@@ -799,14 +885,13 @@ internal abstract class ContentTypeEditingServiceBase<TContentType, TContentType
             throw new ArgumentException("One or more data types could not be found", nameof(dataTypesByKey));
         }
 
-        // get the current property type (if it exists)
-        IPropertyType propertyType = existingPropertyTypes.FirstOrDefault(pt => pt.Alias == property.Alias)
-                                      ?? new PropertyType(_shortStringHelper, dataType)
-                                      {
-                                          // We are demanding a property type key in the model, so we should probably
-                                          // ensure that it's the one that's actually used.
-                                          Key = property.Key
-                                      };
+        IPropertyType propertyType = existingPropertyType
+            ?? new PropertyType(_shortStringHelper, dataType)
+            {
+                // We are demanding a property type key in the model, so we should probably
+                // ensure that it's the one that's actually used.
+                Key = property.Key,
+            };
 
         propertyType.Name = property.Name;
         propertyType.DataTypeId = dataType.Id;

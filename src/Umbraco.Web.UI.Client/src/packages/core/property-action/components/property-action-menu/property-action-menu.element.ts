@@ -1,6 +1,6 @@
 import type { UmbPropertyActionArgs } from '../../types.js';
 import type { ManifestPropertyAction, MetaPropertyAction } from '../../property-action.extension.js';
-import { css, customElement, html, nothing, property, repeat, state } from '@umbraco-cms/backoffice/external/lit';
+import { css, customElement, html, nothing, property, state } from '@umbraco-cms/backoffice/external/lit';
 import { umbExtensionsRegistry } from '@umbraco-cms/backoffice/extension-registry';
 import { UmbExtensionsElementAndApiInitializer } from '@umbraco-cms/backoffice/extension-api';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
@@ -9,8 +9,8 @@ import type { UmbExtensionElementAndApiInitializer } from '@umbraco-cms/backoffi
 
 /**
  *
- * @param manifest
- * @returns
+ * @param {ManifestPropertyAction} manifest - The property action manifest
+ * @returns {[UmbPropertyActionArgs<MetaPropertyAction>]} The API arguments built from the manifest
  */
 function ExtensionApiArgsMethod(manifest: ManifestPropertyAction): [UmbPropertyActionArgs<MetaPropertyAction>] {
 	return [{ meta: manifest.meta }];
@@ -48,17 +48,13 @@ export class UmbPropertyActionMenuElement extends UmbLitElement {
 				id="popover-trigger"
 				popovertarget="property-action-popover"
 				data-mark="open-property-actions"
-				label=${this.localize.term('actions_viewActionsFor')}
+				label=${this.localize.term('actions_viewActionsFor', '')}
 				compact>
 				<uui-symbol-more id="more-symbol"></uui-symbol-more>
 			</uui-button>
 			<uui-popover-container id="property-action-popover">
 				<umb-popover-layout>
-					${repeat(
-						this._actions,
-						(action) => action.alias,
-						(action) => action.component,
-					)}
+					<umb-action-group-list group-type="propertyActionGroup" .actions=${this._actions}></umb-action-group-list>
 				</umb-popover-layout>
 			</uui-popover-container>
 		`;
